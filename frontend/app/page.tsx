@@ -556,23 +556,23 @@ export default function Dashboard() {
               Operations Control
             </div>
             <Link
-              href="/"
+              href="/orders"
               className="w-full flex items-center justify-between px-3 py-2 rounded font-medium bg-neutral-800 text-neutral-100 transition-colors"
             >
               <span className="flex items-center gap-2">
                 <Box className="w-4 h-4 text-red-500" />
-                Live MSME Orders
+                Orders
               </span>
               <Badge className="bg-neutral-800 border border-neutral-700 text-neutral-300 text-[10px] px-1.5 py-0 h-4">
                 {orders.length}
               </Badge>
             </Link>
 
-            <Link href="/my-orders" className="w-full flex items-center px-3 py-2 rounded font-medium text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors">
-              My Custom Orders
+            <Link href="/orders" className="w-full flex items-center px-3 py-2 rounded font-medium text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors">
+              View All Orders
             </Link>
             <Link href="/new-order" className="w-full flex items-center px-3 py-2 rounded font-medium text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors">
-              + Register Order
+              + Add New Order
             </Link>
 
             <button
