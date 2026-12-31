@@ -222,8 +222,19 @@ def analyze_custom_order(order_id: str):
     if not order:
         raise HTTPException(status_code=404, detail=f"Order '{order_id}' not found.")
     try:
-        assessment = orchestrator.run_all_agents(_legacy_order_fields(order))
-        result = {**assessment, "agent_analysis": assessment["findings"]}
+        analysis_order = _legacy_order_fields(order)
+        assessment = orchestrator.run_all_agents(analysis_order)
+        retrieved_documents = query_disruptions_for_order(analysis_order, n_results=3)
+        explanation = generate_risk_explanation(
+            order=analysis_order,
+            orchestrator_result=assessment,
+            retrieved_documents=retrieved_documents,
+        )
+        result = {
+            **assessment,
+            "agent_analysis": assessment["findings"],
+            "analysis": explanation,
+        }
         custom_orders.save_analysis(order_id, result)
         return result
     except Exception as exc:
