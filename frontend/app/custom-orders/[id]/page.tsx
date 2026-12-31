@@ -1,0 +1,26 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+
+const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+type Finding = { agent?: string; type?: string; risk_level?: "low" | "medium" | "high"; score?: number; summary?: string; recommendation?: string; factors?: string[] };
+type Order = { id: string; product_name: string; product_category: string; supplier_name: string; supplier_location: string; origin_location: string; origin_port: string; destination_location: string; destination_port: string; transport_mode: string; expected_delivery_date: string; order_value: number; inventory_buffer_days: number; priority_level: string; findings?: Finding[]; riskLevel?: "low" | "medium" | "high"; overall_score?: number; executive_summary?: string; primary_recommendation?: string };
+export default function CustomOrderDetailPage() {
+  const { id } = useParams<{ id: string }>(); const [order, setOrder] = useState<Order | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
+  const load = useCallback(async () => { try { const res = await fetch(`${API}/orders/${id}`); const body = await res.json(); if (!res.ok) throw new Error(body.detail || "Order unavailable"); setOrder(body); } catch (e) { setError(e instanceof Error ? e.message : "Order unavailable"); } }, [id]);
+  useEffect(() => { load(); }, [load]);
+  async function analyze() { setBusy(true); setError(""); try { const res = await fetch(`${API}/orders/${id}/analyze`, { method: "POST" }); const body = await res.json(); if (!res.ok) throw new Error(body.detail || "Analysis failed"); setOrder(current => current ? { ...current, ...body } : body); } catch (e) { setError(e instanceof Error ? e.message : "Analysis failed"); } finally { setBusy(false); } }
+  const riskClass = { high: "text-red-500 border-red-500/40 bg-red-500/10", medium: "text-amber-500 border-amber-500/40 bg-amber-500/10", low: "text-green-500 border-green-500/40 bg-green-500/10" };
+  return <main className="min-h-screen bg-neutral-950 text-neutral-100 p-5 md:p-8"><div className="max-w-5xl mx-auto space-y-5"><nav className="flex gap-4 text-sm text-neutral-400"><Link href="/">Dashboard</Link><Link href="/my-orders">My Orders</Link><Link href="/new-order">Add order</Link></nav>
+    {error && <p role="alert" className="text-sm text-red-500">{error}</p>}{order && <><div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><p className="text-xs text-neutral-500 font-mono">{order.id}</p><h1 className="text-2xl font-bold">{order.product_name}</h1><p className="text-sm text-neutral-400">{order.product_category} · {order.supplier_name}</p></div><Button onClick={analyze} disabled={busy}>{busy ? "Analyzing…" : "Run risk analysis"}</Button></div>
+      <Card className="bg-neutral-900 border-neutral-800 text-neutral-100"><CardHeader><CardTitle className="text-sm">Order details</CardTitle></CardHeader><CardContent className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">{[["Supplier location", order.supplier_location], ["Origin", `${order.origin_location} · ${order.origin_port}`], ["Destination", `${order.destination_location} · ${order.destination_port}`], ["Transport", order.transport_mode], ["Expected delivery", order.expected_delivery_date], ["Order value", `INR ${Number(order.order_value).toLocaleString()}`], ["Inventory buffer", `${order.inventory_buffer_days} days`], ["Priority", order.priority_level]].map(([label, value]) => <div key={String(label)}><p className="text-xs text-neutral-500">{label}</p><p className="mt-1">{String(value)}</p></div>)}</CardContent></Card>
+      {order.riskLevel && <><Card className={`border ${riskClass[order.riskLevel]} text-neutral-100`}><CardContent className="p-4"><div className="flex flex-wrap items-center gap-3"><span className={`font-bold uppercase ${riskClass[order.riskLevel].split(" ")[0]}`}>Overall risk: {order.riskLevel}</span><span className="font-mono text-lg">{order.overall_score}/100</span></div><p className="text-sm text-neutral-300 mt-2">{order.executive_summary}</p><p className="text-sm mt-3"><strong>Recommendation:</strong> {order.primary_recommendation}</p></CardContent></Card>
+        <div className="grid md:grid-cols-2 gap-3">{(order.findings || []).map((finding, i) => <Card key={`${finding.type}-${i}`} className="bg-neutral-900 border-neutral-800 text-neutral-100"><CardHeader className="p-4 pb-2 flex flex-row justify-between"><CardTitle className="text-sm capitalize">{finding.type || finding.agent || "Agent"}</CardTitle>{finding.risk_level && <Badge className={riskClass[finding.risk_level]}>{finding.risk_level.toUpperCase()} · {finding.score}/100</Badge>}</CardHeader><CardContent className="p-4 pt-1 text-xs text-neutral-300 space-y-2"><p>{finding.summary}</p>{finding.factors?.map(f => <p key={f}>• {f}</p>)}{finding.recommendation && <p className="text-neutral-200"><strong>Action:</strong> {finding.recommendation}</p>}</CardContent></Card>)}</div>
+      </>}
+    </>}</div></main>;
+}

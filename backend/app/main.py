@@ -5,6 +5,8 @@ modular multi-agent orchestration, and Google Gemini reasoning.
 """
 import sys
 import random
+import sqlite3
+import uuid
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
@@ -13,6 +15,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from pydantic import field_validator
 
 # Ensure root backend directory is on sys.path
 backend_dir = Path(__file__).resolve().parent.parent
@@ -21,6 +24,7 @@ if str(backend_dir) not in sys.path:
 
 from agents import supplier_agent, weather_agent, policy_agent, logistics_agent, orchestrator
 from data.mock_orders import MOCK_ORDERS, get_all_orders, get_order_by_id
+from data import custom_orders
 from data.mock_documents import MOCK_DOCUMENTS, get_all_documents, get_document_by_id
 from data.mock_feed_events import RISK_FEED_SCENARIOS, get_all_scenarios
 from data.vector_db import (
@@ -128,6 +132,102 @@ class LiveRiskFeedEventResponse(BaseModel):
     all_orders: List[Dict[str, Any]] = Field(default_factory=list, description="Updated order list with live risk levels")
     toast_message: str = Field(..., description="Alert text for frontend toast notification")
     timestamp: str = Field(..., description="Event generation timestamp")
+
+
+class CustomOrderRequest(BaseModel):
+    product_name: str = Field(..., min_length=1, max_length=200)
+    product_category: str = Field(..., min_length=1, max_length=120)
+    supplier_name: str = Field(..., min_length=1, max_length=200)
+    supplier_location: str = Field(..., min_length=1, max_length=200)
+    origin_location: str = Field(..., min_length=1, max_length=200)
+    origin_port: str = Field(..., min_length=1, max_length=120)
+    destination_location: str = Field(..., min_length=1, max_length=200)
+    destination_port: str = Field(..., min_length=1, max_length=120)
+    transport_mode: str = Field(..., min_length=1, max_length=80)
+    expected_delivery_date: str
+    order_value: float = Field(..., gt=0, le=1_000_000_000_000)
+    inventory_buffer_days: int = Field(..., ge=0, le=365)
+    priority_level: str = Field(..., pattern="^(low|medium|high|urgent)$")
+
+    @field_validator("product_name", "product_category", "supplier_name", "supplier_location",
+                     "origin_location", "origin_port", "destination_location", "destination_port", "transport_mode")
+    @classmethod
+    def validate_nonblank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("This field cannot be blank")
+        return cleaned
+
+    @field_validator("expected_delivery_date")
+    @classmethod
+    def validate_delivery_date(cls, value: str) -> str:
+        try:
+            datetime.strptime(value, "%Y-%m-%d")
+        except ValueError as exc:
+            raise ValueError("expected_delivery_date must use YYYY-MM-DD format") from exc
+        return value
+
+
+def _legacy_order_fields(order: Dict[str, Any]) -> Dict[str, Any]:
+    """Provide aliases expected by the established agents and vector search."""
+    return {
+        **order,
+        "item": order["product_name"],
+        "item_category": order["product_category"],
+        "category": order["product_category"],
+        "sector": order["product_category"],
+        "dispatch_port": order["origin_port"],
+        "destination_port": order["destination_port"],
+        "order_value_inr": order["order_value"],
+    }
+
+
+@app.post("/orders", tags=["Custom Orders"])
+def create_custom_order(payload: CustomOrderRequest):
+    order = {"id": f"SC{uuid.uuid4().hex[:8].upper()}", **payload.model_dump(),
+             "order_value_inr": payload.order_value, "riskLevel": None,
+             "created_at": datetime.now(timezone.utc).isoformat()}
+    try:
+        return custom_orders.create_order(order)
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail="Order storage is temporarily unavailable.") from exc
+
+
+@app.get("/orders", tags=["Custom Orders"])
+def list_custom_orders():
+    try:
+        orders = custom_orders.list_orders()
+        return {"orders": orders, "count": len(orders)}
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail="Order storage is temporarily unavailable.") from exc
+
+
+@app.get("/orders/{order_id}", tags=["Custom Orders"])
+def get_custom_order(order_id: str):
+    try:
+        order = custom_orders.get_order(order_id)
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail="Order storage is temporarily unavailable.") from exc
+    if not order:
+        raise HTTPException(status_code=404, detail=f"Order '{order_id}' not found.")
+    return order
+
+
+@app.post("/orders/{order_id}/analyze", tags=["Custom Orders"])
+def analyze_custom_order(order_id: str):
+    try:
+        order = custom_orders.get_order(order_id)
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail="Order storage is temporarily unavailable.") from exc
+    if not order:
+        raise HTTPException(status_code=404, detail=f"Order '{order_id}' not found.")
+    try:
+        assessment = orchestrator.run_all_agents(_legacy_order_fields(order))
+        result = {**assessment, "agent_analysis": assessment["findings"]}
+        custom_orders.save_analysis(order_id, result)
+        return result
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Order analysis failed. Please retry shortly.") from exc
 
 
 # ==========================================

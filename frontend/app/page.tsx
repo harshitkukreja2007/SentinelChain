@@ -568,6 +568,13 @@ export default function Dashboard() {
               </Badge>
             </Link>
 
+            <Link href="/my-orders" className="w-full flex items-center px-3 py-2 rounded font-medium text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors">
+              My Custom Orders
+            </Link>
+            <Link href="/new-order" className="w-full flex items-center px-3 py-2 rounded font-medium text-neutral-400 hover:bg-neutral-800 hover:text-neutral-100 transition-colors">
+              + Register Order
+            </Link>
+
             <button
               onClick={() => fetchOrders()}
               className="w-full flex items-center justify-between px-3 py-2 rounded text-neutral-400 hover:bg-neutral-800/60 hover:text-neutral-200 transition-colors"
