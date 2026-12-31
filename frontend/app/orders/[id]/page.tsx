@@ -72,6 +72,7 @@ interface OrderDetail {
   executive_summary: string;
   primary_recommendation: string;
   findings: AgentFinding[];
+  analysis?: AnalyzeApiResponse;
 }
 
 interface SourceItem {
@@ -99,6 +100,7 @@ export default function OrderDetailPage() {
 
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [analysis, setAnalysis] = useState<AnalyzeApiResponse | null>(null);
+  const [isCustomOrder, setIsCustomOrder] = useState(false);
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -111,24 +113,62 @@ export default function OrderDetailPage() {
 
     try {
       // 1. Fetch factual order & telemetry from backend
+      let custom = false;
+      let orderData: OrderDetail;
       const orderRes = await fetch(`${API_BASE_URL}/api/orders/${orderId}`);
       if (orderRes.ok) {
-        const orderData = await orderRes.json();
-        setOrder(orderData);
+        orderData = await orderRes.json();
+      } else if (orderRes.status === 404) {
+        const customRes = await fetch(`${API_BASE_URL}/orders/${orderId}`);
+        const customData = await customRes.json();
+        if (!customRes.ok) throw new Error(customData.detail || `Order API returned status ${customRes.status}`);
+        custom = true;
+        orderData = {
+          id: customData.id,
+          supplier_name: customData.supplier_name,
+          item: customData.product_name,
+          expected_delivery_date: customData.expected_delivery_date,
+          supplier_location: customData.supplier_location,
+          category: customData.product_category,
+          order_value_inr: customData.order_value,
+          dispatch_port: customData.origin_port,
+          riskLevel: customData.riskLevel || "low",
+          overall_score: customData.overall_score || 10,
+          critical_findings_count: customData.critical_findings_count || 0,
+          executive_summary: customData.executive_summary || "Analysis will run automatically.",
+          primary_recommendation: customData.primary_recommendation || "",
+          findings: customData.findings || [],
+          analysis: customData.analysis,
+        };
       } else {
-        setOrder(null);
+        throw new Error(`Order API returned status ${orderRes.status}`);
       }
+      setIsCustomOrder(custom);
+      setOrder(orderData);
+      if (custom && orderData.analysis) setAnalysis(orderData.analysis);
 
-      // 2. Call POST /api/analyze for plain-language explanation and cited sources
-      const analyzeRes = await fetch(`${API_BASE_URL}/api/analyze`, {
+      // Both order types use this detail page and the existing analysis service.
+      const analyzeRes = await fetch(custom ? `${API_BASE_URL}/orders/${orderId}/analyze` : `${API_BASE_URL}/api/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order_id: orderId }),
+        ...(custom ? {} : { body: JSON.stringify({ order_id: orderId }) }),
       });
 
       if (analyzeRes.ok) {
-        const analyzeData: AnalyzeApiResponse = await analyzeRes.json();
+        const responseData = await analyzeRes.json();
+        const analyzeData: AnalyzeApiResponse = custom ? responseData.analysis : responseData;
         setAnalysis(analyzeData);
+        if (custom) {
+          setOrder(current => current ? {
+            ...current,
+            riskLevel: responseData.riskLevel,
+            overall_score: responseData.overall_score,
+            critical_findings_count: responseData.critical_findings_count,
+            executive_summary: responseData.executive_summary,
+            primary_recommendation: responseData.primary_recommendation,
+            findings: responseData.findings,
+          } : current);
+        }
       } else {
         throw new Error(`Analyze API returned status ${analyzeRes.status}`);
       }
@@ -269,7 +309,7 @@ export default function OrderDetailPage() {
             className="h-8 text-xs border-neutral-700 bg-neutral-900 text-neutral-200 hover:bg-neutral-800"
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${analyzing ? "animate-spin" : ""}`} />
-            Re-run Analysis
+            {isCustomOrder ? "Analyze Risk" : "Re-run Analysis"}
           </Button>
         </div>
       </header>

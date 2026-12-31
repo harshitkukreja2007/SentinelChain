@@ -222,18 +222,12 @@ def analyze_custom_order(order_id: str):
     if not order:
         raise HTTPException(status_code=404, detail=f"Order '{order_id}' not found.")
     try:
-        analysis_order = _legacy_order_fields(order)
-        assessment = orchestrator.run_all_agents(analysis_order)
-        retrieved_documents = query_disruptions_for_order(analysis_order, n_results=3)
-        explanation = generate_risk_explanation(
-            order=analysis_order,
-            orchestrator_result=assessment,
-            retrieved_documents=retrieved_documents,
-        )
+        pipeline_result = _run_order_analysis(_legacy_order_fields(order))
+        assessment = pipeline_result["assessment"]
         result = {
             **assessment,
             "agent_analysis": assessment["findings"],
-            "analysis": explanation,
+            "analysis": pipeline_result["analysis"],
         }
         custom_orders.save_analysis(order_id, result)
         return result
@@ -399,20 +393,19 @@ def analyze_order(payload: AnalyzeOrderRequest):
         else:
             raise HTTPException(status_code=400, detail="Must provide 'order_id' or full 'order' object.")
 
-    # 1. Run through Multi-Agent Orchestrator
-    orchestrator_assessment = orchestrator.run_all_agents(order_data)
+    return AnalyzeResponse(**_run_order_analysis(order_data)["analysis"])
 
-    # 2. Similarity search against Vector DB
+
+def _run_order_analysis(order_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Shared SentinelChain analysis pipeline for demo and custom order inputs."""
+    assessment = orchestrator.run_all_agents(order_data)
     retrieved_documents = query_disruptions_for_order(order_data, n_results=3)
-
-    # 3. Call Gemini Reasoning Service
-    result = generate_risk_explanation(
+    explanation = generate_risk_explanation(
         order=order_data,
-        orchestrator_result=orchestrator_assessment,
+        orchestrator_result=assessment,
         retrieved_documents=retrieved_documents,
     )
-
-    return AnalyzeResponse(**result)
+    return {"assessment": assessment, "analysis": explanation}
 
 
 # ==========================================
