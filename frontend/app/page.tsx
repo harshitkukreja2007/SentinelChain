@@ -131,7 +131,7 @@ const fallbackOrders: FactualMSMEOrder[] = [
     id: "MSME-ORD-101",
     supplier_name: "Kaveri Precision Forgings Pvt Ltd",
     item: "CNC Machined High-Tensile Crankshafts (Grade 42CrMo4)",
-    expected_delivery_date: "2026-09-05",
+    expected_delivery_date: "2027-02-05",
     supplier_location: "Chennai, Tamil Nadu",
     category: "Automotive & Heavy Engineering",
     order_value_inr: 2850000,
