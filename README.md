@@ -85,3 +85,4 @@ npm run dev
   - Uvicorn (ASGI server)
   - Pydantic v2 data validation
   - CORS middleware enabled for `http://localhost:3000`
+

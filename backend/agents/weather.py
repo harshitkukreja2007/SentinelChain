@@ -36,3 +36,4 @@ def check_risk(order: Union[dict, Any]) -> dict:
         "recommendation": "Proceed along default oceanic routing schedule.",
         "metadata": {"weather_event": "Clear Conditions", "visibility_nm": 10, "delay_est_days": 0.0},
     }
+

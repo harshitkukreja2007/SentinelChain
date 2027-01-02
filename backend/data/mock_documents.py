@@ -111,3 +111,4 @@ def get_document_by_id(doc_id: str) -> Dict[str, Any] | None:
         if doc["id"] == doc_id:
             return doc
     return None
+

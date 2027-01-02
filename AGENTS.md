@@ -54,3 +54,4 @@ def check_risk(order: dict | OrderModel) -> RiskAssessment:
 ### 3.3 Virtual Environment Isolation
 - Always execute backend commands within the dedicated `backend/.venv` virtual environment to prevent contamination of global system packages.
 - Manage dependencies cleanly in `backend/requirements.txt`.
+

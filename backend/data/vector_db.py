@@ -217,3 +217,4 @@ def query_disruptions_for_order(order: Dict[str, Any], n_results: int = 2) -> Li
     sector = order.get("sector", "")
     query = f"{supplier_loc} {sector} {item} {supplier_name} port transport delay customs weather strike GST tariff alert"
     return search_similar_documents(query_text=query, n_results=n_results)
+

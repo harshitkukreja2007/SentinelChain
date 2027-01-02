@@ -43,3 +43,4 @@ export default function NewOrderPage() {
     </CardContent></Card>
   </div></main>;
 }
+

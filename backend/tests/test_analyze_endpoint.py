@@ -44,3 +44,4 @@ if __name__ == "__main__":
     test_analyze_endpoint_high_risk()
     test_analyze_endpoint_low_risk()
     print("All POST /api/analyze tests passed successfully!")
+

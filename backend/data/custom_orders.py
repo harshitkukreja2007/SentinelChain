@@ -49,3 +49,4 @@ def get_order(order_id: str) -> dict[str, Any] | None:
 def save_analysis(order_id: str, analysis: dict[str, Any]) -> None:
     with _connect() as connection:
         connection.execute("UPDATE custom_orders SET analysis = ? WHERE order_id = ?", (json.dumps(analysis), order_id))
+

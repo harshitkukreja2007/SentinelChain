@@ -135,3 +135,4 @@ def run_all_agents(order: Union[dict, Any]) -> Dict[str, Any]:
 def evaluate_order(order: Union[dict, Any]) -> Dict[str, Any]:
     """Alias for run_all_agents."""
     return run_all_agents(order)
+

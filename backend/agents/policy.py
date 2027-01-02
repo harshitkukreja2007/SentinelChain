@@ -36,3 +36,4 @@ def check_risk(order: Union[dict, Any]) -> dict:
         "recommendation": "Standard automated customs documentation filing.",
         "metadata": {"hs_code_prefix": "8471", "sanction_match": "Clear", "tariff_rate": "0%"},
     }
+

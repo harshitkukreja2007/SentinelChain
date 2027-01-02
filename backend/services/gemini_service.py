@@ -311,3 +311,4 @@ def _generate_fallback_explanation(
         )
 
     return "\n\n".join(paragraphs)
+

@@ -98,3 +98,4 @@ RISK_FEED_SCENARIOS: List[Dict[str, Any]] = [
 def get_all_scenarios() -> List[Dict[str, Any]]:
     """Returns all risk feed scenarios."""
     return RISK_FEED_SCENARIOS
+

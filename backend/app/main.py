@@ -547,3 +547,4 @@ def evaluate_single_agent(agent_name: str, order: Dict[str, Any]):
         )
     finding = AGENT_REGISTRY[clean_name].check_risk(order)
     return {"agent": agent_name, "finding": finding}
+

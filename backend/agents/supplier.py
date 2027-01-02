@@ -38,3 +38,4 @@ def check_risk(order: Union[dict, Any]) -> dict:
         "recommendation": "Maintain standard automated purchase order workflow.",
         "metadata": {"supplier": supplier_name, "credit_score": "AA-", "on_time_rate": 98.6},
     }
+

@@ -98,3 +98,4 @@ def check_risk(order: Union[dict, Any]) -> Optional[Dict[str, Any]]:
         "recommendation": "Maintain standard trucking dispatch timeline.",
         "metadata": {"corridor_flow": "optimal"}
     }
+

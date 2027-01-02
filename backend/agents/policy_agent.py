@@ -109,3 +109,4 @@ def check_risk(order: Union[dict, Any]) -> Optional[Dict[str, Any]]:
         "recommendation": "Proceed with regular electronic billing generation.",
         "metadata": {"compliance_status": "certified"}
     }
+

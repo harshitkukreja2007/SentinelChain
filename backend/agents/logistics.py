@@ -36,3 +36,4 @@ def check_risk(order: Union[dict, Any]) -> dict:
         "recommendation": "Maintain standard drayage dispatch schedule.",
         "metadata": {"port": dest_port or "Standard Port", "avg_dwell_days": 2.1, "carrier_on_time": "96.5%"},
     }
+

@@ -100,3 +100,4 @@ def check_risk(order: Union[dict, Any]) -> Optional[Dict[str, Any]]:
         }
 
     return None
+

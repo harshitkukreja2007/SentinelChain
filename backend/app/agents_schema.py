@@ -32,3 +32,4 @@ class OrderInput(BaseModel):
     item_category: str
     total_value_usd: float
     required_delivery_date: Optional[str] = None
+
